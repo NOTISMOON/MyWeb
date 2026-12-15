@@ -4,14 +4,14 @@
 export const PROFILE_DATA = {
   brand: 'ISNOTMOON',
   name: 'ISNOTMOON',
-  alias: 'XYA',
+  alias: '不是月亮',
   role: 'AI 应用开发与工程探索',
   hero: {
     highlight: 'ISNOTMOON',
     subtitle: '月影之外'
   },
   avatar: './assets/images/avatar.jpg',
-  githubUrl: 'https://github.com/xya-0526',
-  githubLabel: 'github.com/xya-0526',
+  githubUrl: 'https://github.com/NOTISMOON',
+  githubLabel: 'github.com/NOTISMOON',
   email: '468422680@qq.com'
 }

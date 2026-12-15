@@ -18,7 +18,7 @@ export function initProfileView(profile) {
   setText('hero-title-highlight', profile.hero.highlight)
   setText('hero-title-sub', profile.hero.subtitle)
 
-  setText('profile-name', `${profile.name} · ${profile.alias}`)
+  setText('profile-name', profile.alias ? `${profile.name} · ${profile.alias}` : profile.name)
   setText('profile-role', profile.role)
 
   const avatarEl = document.getElementById('profile-avatar')
