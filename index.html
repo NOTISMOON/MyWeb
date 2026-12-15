@@ -1,13 +1,149 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + Vue + TS</title>
+    <meta name="description" content="ISNOTMOON" />
+    <title>ISNOTMOON</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237dd3fc'/%3E%3Cstop offset='100%25' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b1120'/%3E%3Cpath d='M39 14a18 18 0 1 0 11 32 15 15 0 1 1-11-32Z' fill='url(%23g)'/%3E%3Ccircle cx='44' cy='21' r='3' fill='%23bae6fd'/%3E%3C/svg%3E"
+    />
+
+    <!-- 原生 ES Module ImportMap 引入 Three.js 及扩展模块 -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/components.css" />
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="./src/main.ts"></script>
+    <!-- 全屏持久 Three.js 3D 场景画布 -->
+    <div class="webgl-stage" aria-hidden="true">
+      <canvas id="webgl-canvas"></canvas>
+      <div class="webgl-vignette"></div>
+    </div>
+
+    <!-- 3D 射线拾取轻量提示 -->
+    <div id="scene-tooltip" class="scene-tooltip" hidden>
+      <span class="scene-tooltip__tag" id="tooltip-tag"></span>
+      <strong class="scene-tooltip__title" id="tooltip-title"></strong>
+    </div>
+
+    <!-- 顶部玻璃拟态导航栏 -->
+    <header id="navbar" class="navbar">
+      <div class="container navbar__inner">
+        <a href="./index.html#hero" class="brand" aria-label="返回顶部">
+          <span class="brand__emblem">
+            <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+              <path
+                d="M19.5 6.5a10 10 0 1 0 6 18 8.2 8.2 0 1 1-6-18Z"
+                fill="currentColor"
+              />
+              <circle cx="22.5" cy="10.5" r="1.8" fill="#bae6fd" />
+            </svg>
+          </span>
+          <span class="brand__text">ISNOT<span class="brand__accent">MOON</span></span>
+        </a>
+
+        <nav class="nav-links" aria-label="主导航">
+          <a href="#hero" class="nav-link is-active" data-nav="hero">个人主页</a>
+          <a href="#profile" class="nav-link" data-nav="profile">简介名片</a>
+          <a href="./articles.html" class="nav-link">技术博文</a>
+        </nav>
+
+        <button
+          id="menu-toggle"
+          class="menu-toggle"
+          type="button"
+          aria-label="展开导航菜单"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 移动端抽屉导航 -->
+      <div id="mobile-menu" class="mobile-menu" hidden>
+        <a href="#hero" class="mobile-menu__link" data-nav="hero">个人主页</a>
+        <a href="#profile" class="mobile-menu__link" data-nav="profile">简介名片</a>
+        <a href="./articles.html" class="mobile-menu__link">技术博文</a>
+      </div>
+    </header>
+
+    <!-- 页面主内容层 -->
+    <main id="page-content" class="page-content">
+      <!-- 01. 无框全屏 3D 主舞台 -->
+      <section id="hero" class="section hero" data-section="hero">
+        <div class="container hero__overlay">
+          <div class="hero__headline">
+            <h1 class="hero__title">
+              <span class="text-gradient" id="hero-title-highlight">ISNOTMOON</span>
+            </h1>
+            <p class="hero__subtitle" id="hero-title-sub">月影之外</p>
+          </div>
+
+          <div class="hero__actions">
+            <a href="./articles.html" class="btn btn--primary">
+              <span>技术博文</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <a href="#profile" class="btn btn--glass">
+              <span>简介名片</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. 个人简介名片（左侧 3D 冰蓝玫瑰自然盛放 + 右侧无框排版名片） -->
+      <section id="profile" class="section profile-section" data-section="profile">
+        <div class="container">
+          <div class="profile-layout">
+            <div class="profile-stage-slot" aria-hidden="true"></div>
+
+            <article id="profile-card" class="profile-editorial">
+              <h2 class="editorial-kicker">简介<span class="text-accent">名片</span></h2>
+
+              <div class="profile-card__top">
+                <div class="avatar-frame">
+                  <img id="profile-avatar" src="./assets/images/avatar.jpg" alt="ISNOTMOON 个人头像" />
+                </div>
+                <div class="profile-card__identity">
+                  <h3 class="profile-card__name" id="profile-name">ISNOTMOON</h3>
+                  <p class="profile-card__role" id="profile-role"></p>
+                </div>
+              </div>
+
+              <div class="profile-lines" id="profile-meta"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 极简页脚 -->
+    <footer class="footer">
+      <div class="container footer__inner">
+        <p class="footer__brand"><strong>ISNOTMOON</strong></p>
+        <p class="footer__copy" id="footer-copy"></p>
+      </div>
+    </footer>
+
+    <!-- 全局 Toast 提示 -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="./js/main.js"></script>
   </body>
 </html>
