@@ -8,6 +8,10 @@ export const ARTICLES_DATA = [
     category: 'Prompt 工程',
     date: '2026-12-10',
     sceneId: 'prompt-schema',
+    visual: {
+      label: 'SCHEMA', accent: '#76e5ff', glow: '#3366ff',
+      caption: '方块代表 JSON 字段。随着 Schema 约束收紧，散开的方块逐渐归位。'
+    },
     summary:
       '从采样温度控制到解码阶段语法状态机约束，解析如何彻底消除大模型输出中的格式漂移与字段幻觉。',
     content: `# 结构化 Prompt 与 Schema 约束：让大模型输出可靠 JSON
@@ -55,6 +59,10 @@ export const ARTICLES_DATA = [
     category: 'RAG 检索',
     date: '2026-11-28',
     sceneId: 'rag-vector-space',
+    visual: {
+      label: 'VECTOR', accent: '#c3a3ff', glow: '#7550ff',
+      caption: '中心是查询向量。亮起的候选片段从向量空间向查询靠拢。'
+    },
     summary:
       '拆解生产级检索增强生成链路：如何通过语义切分、稠密向量 + 稀疏关键词混合召回以及交叉编码器重排提升回答准确率。',
     content: `# RAG 知识库实战：文本切分、混合检索与 Rerank 重排
@@ -92,6 +100,10 @@ const rrfScore = (rankDense, rankSparse, k = 60) => {
     category: 'Agent 系统',
     date: '2026-11-15',
     sceneId: 'agent-loop',
+    visual: {
+      label: 'REACT', accent: '#ffbd77', glow: '#ff5050',
+      caption: '光点依次经过思考、行动、观察和回答四个节点，信息不足时回到下一轮思考。'
+    },
     summary:
       '深入剖析智能体如何通过 Thought → Action → Observation 循环自主拆解多步任务，以及防死循环与工具降级保护机制。',
     content: `# AI Agent 运行机制：ReAct 推理循环、工具调用与容错设计
@@ -129,6 +141,10 @@ for (let step = 0; step < maxSteps; step++) {
     category: '工作流与协议',
     date: '2026-10-30',
     sceneId: 'mcp-topology',
+    visual: {
+      label: 'MCP', accent: '#78f4d5', glow: '#00aabf',
+      caption: '中心是模型宿主，外圈是可调用的工具。沿连线同时发出的光点代表并行调用。'
+    },
     summary:
       '理解 Model Context Protocol（MCP）如何像 USB-C 一样统一工具与资源接入标准，以及多工具并行编排的工程模式。',
     content: `# MCP 协议与多节点工作流：标准化连接模型与外部工具
@@ -163,6 +179,10 @@ for (let step = 0; step < maxSteps; step++) {
     category: 'AI 交互',
     date: '2026-10-18',
     sceneId: 'streaming-pipeline',
+    visual: {
+      label: 'STREAM', accent: '#ffa2de', glow: '#9960ff',
+      caption: '光点代表陆续到达的数据片段。沿着光带，可以看到流式响应逐步传递的过程。'
+    },
     summary:
       '大模型全量生成动辄数十秒，如何借助 SSE 分片解析、按帧合批渲染与 AbortController 中断控制打造丝滑响应的 AI 界面。',
     content: `# 流式 AI 交互工程：SSE 增量渲染、打断控制与状态同步

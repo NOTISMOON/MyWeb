@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { fractureSurface } from './fracture.js'
 import { createLunarTextures } from '../textures.js'
 import { createFresnelMaterial } from '../shaders.js'
 
@@ -61,7 +62,9 @@ export function createLunarCoreModel() {
   })
   wireframeMaterials.push(coreMat)
 
+  const fracture = fractureSurface(coreGeom, coreMat)
   const coreMesh = new THREE.Mesh(coreGeom, coreMat)
+  coreMesh.frustumCulled = false
   coreMesh.userData.inspectable = {
     tag: 'LUNAR CORE',
     title: '程序化环形山月核',
@@ -76,9 +79,9 @@ export function createLunarCoreModel() {
     color: '#bae6fd',
     roughness: 0.12,
     metalness: 0.05,
-    transmission: 0.52,
+    transmission: 0.32,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.22,
     clearcoat: 1.0,
     clearcoatRoughness: 0.08,
     ior: 1.45,
@@ -99,7 +102,7 @@ export function createLunarCoreModel() {
     color: '#7dd3fc',
     wireframe: true,
     transparent: true,
-    opacity: 0.18
+    opacity: 0.11
   })
   const cageMesh = new THREE.Mesh(cageGeom, cageMat)
   group.add(cageMesh)
@@ -107,7 +110,7 @@ export function createLunarCoreModel() {
 
   // 3. 大气菲涅尔边缘光球体
   const haloGeom = new THREE.SphereGeometry(1.74, 36, 36)
-  const haloMat = createFresnelMaterial({ color: '#7dd3fc', intensity: 0.72, power: 3.1 })
+  const haloMat = createFresnelMaterial({ color: '#7dd3fc', intensity: 0.55, power: 4.1 })
   const haloMesh = new THREE.Mesh(haloGeom, haloMat)
   group.add(haloMesh)
   disposables.push(haloGeom, haloMat)
@@ -168,7 +171,7 @@ export function createLunarCoreModel() {
   }
   ticks.instanceMatrix.needsUpdate = true
   rings[0].add(ticks)
-  disposables.push(tickGeom)
+  disposables.push(tickGeom, ticks)
   group.add(ringsGroup)
 
   // 5. 绕月空间探测器卫星（复合建模：八角机身 + 车削天线罩 + 太阳能翼 + 推进灯）
@@ -264,7 +267,19 @@ export function createLunarCoreModel() {
       crystalMat.emissive.set(theme.secondary)
       shellMat.color.set(theme.tint)
     },
-    update(elapsed, delta) {
+    update(elapsed, delta, phase) {
+      fracture(phase, elapsed)
+      const shell = 1 - THREE.MathUtils.smoothstep(phase, 0, .26)
+      shellMesh.visible = cageMesh.visible = haloMesh.visible = shell > 0
+      shellMat.opacity = shell * .22
+      cageMat.opacity = shell * .11
+      haloMat.uniforms.uIntensity.value = shell * .55
+      const expand = 1 + 3.5 * THREE.MathUtils.smoothstep(phase, .02, .52)
+      ringsGroup.scale.setScalar(expand)
+      probeOrbit.scale.setScalar(expand)
+      ringsGroup.visible = probeOrbit.visible = crystalMesh.visible = phase < .54
+      crystalMesh.scale.setScalar(shell)
+
       coreMesh.rotation.y += delta * 0.14
       shellMesh.rotation.y -= delta * 0.08
       cageMesh.rotation.y += delta * 0.06

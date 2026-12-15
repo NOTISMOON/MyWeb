@@ -1,138 +1,147 @@
 import { ARTICLES_DATA } from './data/articles.data.js'
-import { ArticleAmbientScene } from './three/articleScene.js'
-import { initNavbar } from './ui/navbar.js'
 import { renderMarkdown } from './utils/markdown.js'
-import { escapeHtml } from './utils/dom.js'
+import { escapeHtml, setArticleTitle } from './utils/dom.js'
+import { initModelPreview } from './ui/modelPreview.js'
 
 function initArticleDetailPage() {
-  initNavbar()
-
-  const articleId = document.body.dataset.articleId
-  const currentIdx = Math.max(
-    0,
-    ARTICLES_DATA.findIndex((a) => a.id === articleId)
-  )
-  const article = ARTICLES_DATA[currentIdx]
+  const index = ARTICLES_DATA.findIndex((a) => a.id === document.body.dataset.articleId)
+  const article = ARTICLES_DATA[index]
   if (!article) return
 
-  // 1. 填充文章头部
-  const setText = (id, text) => {
-    const el = document.getElementById(id)
-    if (el) el.textContent = text
-  }
-  setText('article-category', article.category)
-  setText('article-date', article.date)
-  setText('article-title', article.title)
+  document.documentElement.style.setProperty('--signal', article.visual.accent)
+  document.documentElement.style.setProperty('--glow', article.visual.glow)
+  document.getElementById('article-number').textContent = String(index + 1).padStart(2, '0')
+  document.getElementById('article-category').textContent = article.category
+  document.getElementById('article-date').textContent = article.date
+  setArticleTitle(document.getElementById('article-title'), article.title)
 
-  // 2. 渲染正文与章节交互目录（移除正文首行与页头重复的一级标题）
-  const bodyEl = document.getElementById('article-body')
-  const tocEl = document.getElementById('article-toc')
-  const cleanMarkdown = article.content.replace(/^#\s+.+\n+/, '')
-  const { html, headings } = renderMarkdown(cleanMarkdown)
+  const next = ARTICLES_DATA[(index + 1) % ARTICLES_DATA.length]
+  const link = document.getElementById('next-article')
+  link.href = `./${encodeURIComponent(next.id)}.html`
+  link.querySelector('strong').textContent = next.title
 
-  if (bodyEl) {
-    bodyEl.innerHTML = html
-
-    const blocks = Array.from(bodyEl.children)
-    blocks.forEach((el, idx) => {
-      el.classList.add('reveal-block')
-      if (idx < 3) el.classList.add('is-visible')
-    })
-
-    const revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible')
-            revealObserver.unobserve(entry.target)
-          }
-        })
-      },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
-    )
-    blocks.forEach((el) => revealObserver.observe(el))
-
-    // 代码块内联复制动效反馈
-    bodyEl.addEventListener('click', async (e) => {
-      const btn = e.target.closest('.code-copy-btn')
-      if (!btn) return
-      const codeText = btn.closest('.code-block')?.querySelector('pre code')?.textContent || ''
-      try {
-        await navigator.clipboard.writeText(codeText)
-        const prev = btn.textContent
-        btn.textContent = '已复制 ✓'
-        btn.classList.add('is-copied')
-        window.setTimeout(() => {
-          btn.textContent = prev
-          btn.classList.remove('is-copied')
-        }, 1600)
-      } catch {
-        btn.textContent = '请手动复制'
-      }
-    })
-  }
-
-  if (tocEl) {
-    tocEl.innerHTML = headings
-      .map(
-        (h, i) => `
-        <button
-          type="button"
-          class="article-toc__item ${h.level === 3 ? 'is-sub' : ''} ${i === 0 ? 'is-active' : ''}"
-          data-target-id="${escapeHtml(h.id)}"
-        >${escapeHtml(h.text)}</button>
-      `
-      )
-      .join('')
-
-    tocEl.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-target-id]')
-      if (!btn || !bodyEl) return
-      const target = bodyEl.querySelector(`#${CSS.escape(btn.dataset.targetId)}`)
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
-
-    if (headings.length > 0 && bodyEl) {
-      const headingEls = headings.map((h) => bodyEl.querySelector(`#${CSS.escape(h.id)}`)).filter(Boolean)
-      const spy = new IntersectionObserver(
-        (entries) => {
-          const hit = entries.find((e) => e.isIntersecting)
-          if (!hit) return
-          tocEl.querySelectorAll('.article-toc__item').forEach((item) => {
-            item.classList.toggle('is-active', item.dataset.targetId === hit.target.id)
-          })
-        },
-        { rootMargin: '-18% 0px -68% 0px' }
-      )
-      headingEls.forEach((el) => spy.observe(el))
-    }
-  }
-
-  // 3. 初始化全屏 3D 伴生动效场景，并与阅读滚动同步
-  const canvas = document.getElementById('article-canvas')
-  let ambientScene = null
-  if (canvas) {
-    try {
-      ambientScene = new ArticleAmbientScene(canvas, article.sceneId)
-    } catch (err) {
-      console.error('3D 场景初始化失败：', err)
-    }
-  }
-
-  const progressBar = document.getElementById('reading-progress-bar')
-  const syncScrollState = () => {
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight
-    const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0
-    if (progressBar) {
-      progressBar.style.width = `${(progress * 100).toFixed(1)}%`
-    }
-    ambientScene?.setScrollProgress(progress)
-  }
-  syncScrollState()
-  window.addEventListener('scroll', syncScrollState, { passive: true })
-
-  // 4. 左侧可搜索文章列表抽屉
+  const body = document.getElementById('article-body')
+  const { html, headings } = renderMarkdown(article.content.replace(/^#\s+.+\n+/, ''))
+  body.innerHTML = html
+  initCopy(body)
   initArticleDrawer(article.id)
+  initReading(article, headings)
+}
+
+function initCopy(body) {
+  body.addEventListener('click', async (event) => {
+    const button = event.target.closest('.code-copy-btn')
+    if (!button) return
+    const label = button.querySelector('span')
+    button.disabled = true
+    try {
+      await navigator.clipboard.writeText(button.closest('.code-block').querySelector('code').textContent)
+      label.textContent = '已复制'
+    } catch {
+      label.textContent = '请手动复制'
+    }
+    setTimeout(() => {
+      label.textContent = '复制代码'
+      button.disabled = false
+    }, 1600)
+  })
+}
+
+function initReading(article, headings) {
+  const panel = document.querySelector('.chapter-panel')
+  const toggle = panel.querySelector('.chapter-heading')
+  const toc = document.getElementById('article-toc')
+  const narrow = matchMedia('(max-width: 940px)')
+  const sections = headings.map(({ id }) => document.getElementById(id))
+  toc.innerHTML = headings.map(({ level, text }) =>
+    `<button type="button" class="article-toc__item${level === 3 ? ' is-sub' : ''}">${escapeHtml(text)}</button>`
+  ).join('')
+
+  function setExpanded(open) {
+    toggle.disabled = !narrow.matches
+    toggle.setAttribute('aria-expanded', String(!narrow.matches || open))
+  }
+  setExpanded(false)
+  narrow.addEventListener('change', () => setExpanded(false))
+  toggle.addEventListener('click', () => setExpanded(toggle.getAttribute('aria-expanded') !== 'true'))
+  document.addEventListener('click', (event) => {
+    if (narrow.matches && !panel.contains(event.target)) setExpanded(false)
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && narrow.matches && toggle.getAttribute('aria-expanded') === 'true') {
+      setExpanded(false)
+      toggle.focus()
+    }
+  })
+  let requested = -1
+  let wasAtEnd = false
+  sections.forEach((section, i) => {
+    toc.children[i].addEventListener('click', () => {
+      setExpanded(false)
+      requested = i
+      section.scrollIntoView({ block: 'start' })
+      syncReading()
+    })
+  })
+
+  const bar = document.getElementById('reading-progress-bar')
+  const phase = document.querySelector('.phase path')
+  const label = document.querySelector('.phase span')
+  let active = -1
+  let scene
+  function syncReading() {
+    const max = document.documentElement.scrollHeight - innerHeight
+    const progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 1
+    const percent = Math.round(progress * 100) + '%'
+    bar.style.width = label.textContent = percent
+    const radius = Math.abs(8 * Math.cos(progress * Math.PI))
+    phase.setAttribute('d', `M10 2 A8 8 0 0 1 10 18 A${radius} 8 0 0 ${progress > .5 ? 1 : 0} 10 2`)
+    scene?.setScrollProgress(progress)
+
+    const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+    let current = 0
+    sections.forEach((section, i) => {
+      if (section.getBoundingClientRect().top <= inset + 10) current = i
+    })
+    // 最后的几个标题可能共享同一个滚动终点，保留用户明确选中的章节。
+    const atEnd = max > 0 && max - scrollY <= 1
+    if (atEnd) {
+      current = requested >= 0 && sections[requested].getBoundingClientRect().top >= inset - 1
+        ? requested : sections.length - 1
+    } else if (wasAtEnd) {
+      requested = -1
+    }
+    wasAtEnd = atEnd
+    if (active !== current) {
+      active = current
+      Array.from(toc.children).forEach((item, i) => {
+        item.classList.toggle('is-active', active === i)
+        if (active === i) item.setAttribute('aria-current', 'location')
+        else item.removeAttribute('aria-current')
+      })
+      if (!narrow.matches && toc.scrollHeight > toc.clientHeight && toc.children[current]) {
+        const box = toc.getBoundingClientRect()
+        const item = toc.children[current].getBoundingClientRect()
+        if (item.top < box.top) toc.scrollTop += item.top - box.top
+        if (item.bottom > box.bottom) toc.scrollTop += item.bottom - box.bottom
+      }
+    }
+  }
+  window.addEventListener('scroll', syncReading, { passive: true })
+  window.addEventListener('resize', syncReading)
+  syncReading()
+
+  // 正文、代码与目录无需等待外部 WebGL 模块。
+  const frame = document.getElementById('article-view')
+  import('./three/articleScene.js').then(({ ArticleAmbientScene }) => {
+    scene = new ArticleAmbientScene(document.getElementById('article-canvas'), frame, article)
+    initModelPreview(scene, frame, article)
+    syncReading()
+  }).catch((err) => {
+    console.warn('文章 3D 场景无法加载', err)
+    frame.parentElement.hidden = true
+    syncReading()
+  })
 }
 
 function initArticleDrawer(currentId) {
@@ -176,11 +185,15 @@ function initArticleDrawer(currentId) {
 
   const setOpen = (open) => {
     drawer.hidden = !open
-    drawer.classList.toggle('is-open', open)
+    document.body.classList.toggle('modal-open', open)
+    document.querySelector('.reader').inert = open
+    document.querySelector('.doc-header').inert = open
     openBtn.setAttribute('aria-expanded', String(open))
     if (open) {
       renderDrawerList(searchInput?.value || '')
-      window.setTimeout(() => searchInput?.focus(), 60)
+      searchInput.focus()
+    } else {
+      openBtn.focus()
     }
   }
 
@@ -204,8 +217,4 @@ function initArticleDrawer(currentId) {
   renderDrawerList('')
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initArticleDetailPage)
-} else {
-  initArticleDetailPage()
-}
+initArticleDetailPage()

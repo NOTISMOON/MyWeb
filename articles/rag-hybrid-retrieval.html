@@ -5,22 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="RAG 知识库实战：文本切分、混合检索与 Rerank 重排" />
     <title>RAG 混合检索与重排实战 · ISNOTMOON</title>
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237dd3fc'/%3E%3Cstop offset='100%25' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b1120'/%3E%3Cpath d='M39 14a18 18 0 1 0 11 32 15 15 0 1 1-11-32Z' fill='url(%23g)'/%3E%3Ccircle cx='44' cy='21' r='3' fill='%23bae6fd'/%3E%3C/svg%3E"
-    />
+    <link rel="icon" href="../assets/images/orbit.svg" />
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+          "three": "../vendor/three-0.170.0/three.module.min.js",
+          "three/addons/": "../vendor/three-0.170.0/addons/"
         }
       }
     </script>
     <link rel="stylesheet" href="../css/variables.css" />
     <link rel="stylesheet" href="../css/base.css" />
-    <link rel="stylesheet" href="../css/components.css" />
+    <link rel="stylesheet" href="../css/documents.css" />
     <link rel="stylesheet" href="../css/markdown.css" />
     <link rel="stylesheet" href="../css/article.css" />
   </head>
@@ -30,57 +26,64 @@
       <div class="webgl-vignette"></div>
     </div>
 
-    <div class="reading-progress-track">
-      <div class="reading-progress-bar" id="reading-progress-bar"></div>
-    </div>
-
-    <header id="navbar" class="navbar is-scrolled">
-      <div class="container navbar__inner">
-        <a href="../index.html#hero" class="brand" aria-label="返回首页">
-          <span class="brand__emblem">
-            <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
-              <path d="M19.5 6.5a10 10 0 1 0 6 18 8.2 8.2 0 1 1-6-18Z" fill="currentColor" />
-              <circle cx="22.5" cy="10.5" r="1.8" fill="#bae6fd" />
-            </svg>
-          </span>
-          <span class="brand__text">ISNOT<span class="brand__accent">MOON</span></span>
-        </a>
-
-        <a href="../articles.html" class="btn btn--outline btn--sm">← 返回</a>
+    <header class="doc-header">
+      <div class="doc-width">
+        <a class="doc-brand" href="../index.html" aria-label="ISNOTMOON 首页">ISNOT<span>MOON</span></a>
+        <nav aria-label="阅读导航">
+          <a href="../articles.html#rag-hybrid-retrieval" class="back">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+            技术博文
+          </a>
+          <button id="open-article-drawer" type="button" aria-expanded="false" aria-controls="article-drawer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.4M3 12h.4M3 19h.4"/></svg>
+            文章列表
+          </button>
+        </nav>
       </div>
+      <div class="reading-progress-track"><div id="reading-progress-bar"></div></div>
     </header>
-
-    <main class="container article-page-main">
-      <div class="article-stage">
-        <div class="article-3d-spacer">
-          <button
-            id="open-article-drawer"
-            class="article-list-trigger"
-            type="button"
-            aria-expanded="false"
-            aria-controls="article-drawer"
-          >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M4 7h16M4 12h12M4 17h16" stroke-linecap="round" />
-            </svg>
-            <span>文章列表</span>
+    <main class="doc-width reader">
+      <aside class="article-orbit">
+        <div class="article-figure">
+          <div id="article-view" aria-hidden="true"></div>
+          <button id="expand-model" type="button" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+            放大模型
           </button>
         </div>
-
-        <div class="article-reading-col">
-          <header class="article-hero">
-            <div class="article-hero__top">
-              <div class="article-hero__meta">
-                <span class="tag-pill" id="article-category"></span>
-                <span id="article-date"></span>
-              </div>
-            </div>
-            <h1 class="article-hero__title" id="article-title"></h1>
-          </header>
-
+        <div class="chapter-panel">
+          <button class="chapter-heading" type="button" aria-controls="article-toc" aria-expanded="false">
+            <span>本篇目录</span>
+            <span class="phase" aria-label="阅读进度">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" />
+                <path fill="currentColor" />
+              </svg>
+              <span>0%</span>
+            </span>
+            <svg class="chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6" /></svg>
+          </button>
           <nav class="article-toc" id="article-toc" aria-label="文章章节"></nav>
-          <article class="markdown-body" id="article-body"></article>
         </div>
+      </aside>
+      <div class="reading-col">
+        <header class="article-hero">
+          <div class="doc-meta">
+            <span class="doc-number" id="article-number"></span>
+            <span id="article-category"></span>
+            <time id="article-date"></time>
+          </div>
+          <h1 id="article-title"></h1>
+        </header>
+        <article class="markdown-body" id="article-body"></article>
+        <a class="next-article" id="next-article">
+          <span><small>继续阅读</small><strong></strong></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </a>
+        <footer class="article-signature">
+          <a href="../index.html">© 2026 ISNOTMOON</a>
+          <a href="#top">返回开头 ↑</a>
+        </footer>
       </div>
     </main>
 
@@ -107,13 +110,6 @@
         <p id="drawer-empty" class="drawer-empty" hidden>暂无匹配文章</p>
       </aside>
     </div>
-
-    <footer class="footer">
-      <div class="container footer__inner">
-        <p class="footer__brand"><strong>ISNOTMOON</strong></p>
-        <p class="footer__copy">© 2026 ISNOTMOON</p>
-      </div>
-    </footer>
 
     <script type="module" src="../js/articlePage.js"></script>
   </body>
