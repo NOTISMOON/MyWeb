@@ -1,17 +1,19 @@
 # ISNOTMOON
 
-基于 **原生 HTML5 / CSS3 / JavaScript (ES Modules)** 结合 **Three.js** 程序化 3D 建模构建的个人空间与 AI 技术博客。
+用原生 HTML、CSS、JavaScript 模块和 Three.js 构建的个人主页与 AI 技术博客。
 
-## 页面结构
+## 页面
 
-- **[index.html](./index.html)**：无框全屏 3D 个人主页与简介名片，滚动自「陨石月核」演进至致敬个人头像意象的「冰蓝晶体玫瑰」。
-- **[articles.html](./articles.html)**：独立 3D 环轨交互画廊，支持鼠标滚轮、拖拽、键盘 `←`/`→`、`Enter` 与点击 3D 棱镜切换并进入文章阅读。
-- **[articles/*.html](./articles/)**：5 篇围绕 **AI 应用开发与工程实战** 的独立 HTML 文章页面，配备随阅读滚动与鼠标视差演进的全屏 Three.js 3D 伴生动效场景、章节目录追踪、滚动渐显排版动效与上下篇直达导航。
+- [首页](./index.html) 随滚动穿过碎裂的月核，进入冰晶玫瑰与个人名片。向上滚动可以逆向回到月球。
+- [技术博文](./articles.html) 可以按分类或关键词筛选，也可以拖动书册、滚动滚轮或按方向键切换。点击中心模型或按 Enter 打开文章。
+- [阅读页](./articles/) 提供章节目录、阅读进度、代码复制与全文列表。点击「放大模型」可以旋转、缩放、暂停和调整演示进度，按 Esc 回到正文。
 
 ## 本地预览
 
+在项目根目录运行以下命令后访问 [本地首页](http://127.0.0.1:8080/)。
+
 ```bash
-python3 -m http.server 8080
+python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-浏览器访问 `http://localhost:8080`。
+站点无需构建。页面使用相对路径，可直接部署到 GitHub Pages 的项目子目录。Three.js 0.170.0 及所需扩展来自同版本的 npm 发布包，随站点一起分发，见 [MIT 许可](./vendor/three-0.170.0/LICENSE)。浏览器无法初始化 WebGL 时仍可搜索和阅读。

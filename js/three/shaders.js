@@ -129,7 +129,7 @@ export function createFresnelMaterial({
       varying vec3 vViewDir;
 
       void main() {
-        float ndotv = clamp(dot(normalize(vNormalW), normalize(vViewDir)), 0.0, 1.0);
+        float ndotv = min(abs(dot(normalize(vNormalW), normalize(vViewDir))), 1.0);
         float fresnel = pow(1.0 - ndotv, uPower);
         gl_FragColor = vec4(uColor, fresnel * uIntensity);
       }

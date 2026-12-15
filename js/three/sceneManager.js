@@ -6,6 +6,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 
 import { createStarfieldSystem, createHorizonGrid } from './shaders.js'
+import { createNebula, createDustBelt } from './space.js'
+import { createShardTunnel } from './models/fracture.js'
 import { createLunarCoreModel } from './models/lunarCore.js'
 import { createCrystalRoseModel } from './models/crystalRose.js'
 
@@ -36,7 +38,11 @@ export class MoonWorldScene {
     this.raycaster = new THREE.Raycaster()
 
     this.stageRoot = new THREE.Group()
-    this.targetCamPos = new THREE.Vector3(0, 0.35, 6.8)
+    this.targetCamPos = new THREE.Vector3(0, 0, 7.8)
+    this.roseTarget = new THREE.Vector3(0, 0, 1)
+    this.flight = 0
+    this.time = 0
+    this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
     this._initRenderer()
     this._initSceneAndLights()
@@ -56,7 +62,7 @@ export class MoonWorldScene {
       alpha: true,
       powerPreference: 'high-performance'
     })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6))
     this.renderer.setSize(window.innerWidth, window.innerHeight)
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.1
@@ -70,9 +76,9 @@ export class MoonWorldScene {
     this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120)
     this.camera.position.copy(this.targetCamPos)
 
-    this.ambientLight = new THREE.AmbientLight('#b8c7e0', 0.65)
+    this.ambientLight = new THREE.AmbientLight('#b8c7e0', 0.42)
     this.keyLight = new THREE.DirectionalLight('#e0f2fe', 2.35)
-    this.keyLight.position.set(5, 6, 5)
+    this.keyLight.position.set(-6, 6, 2.8)
 
     this.fillLight = new THREE.PointLight('#818cf8', 16, 22, 1.5)
     this.fillLight.position.set(-4.5, -2.2, 3.2)
@@ -80,9 +86,17 @@ export class MoonWorldScene {
     this.rimLight = new THREE.PointLight('#7dd3fc', 20, 24, 1.4)
     this.rimLight.position.set(1.5, 4.2, -5.2)
 
-    this.starfield = createStarfieldSystem(1650)
+    this.nebula = createNebula()
+    this.nebula.uniforms.aspect.value = this.camera.aspect
+    this.dust = createDustBelt(2.62, 7200, THEME.primary)
+    this.dust.rotation.set(.19, .14, -.38)
+    this.tunnel = createShardTunnel()
+    this.starfield = createStarfieldSystem(4500)
     this.horizonGrid = createHorizonGrid()
     this.scene.add(
+      this.nebula.mesh,
+      this.tunnel,
+      this.dust,
       this.ambientLight,
       this.keyLight,
       this.fillLight,
@@ -132,9 +146,9 @@ export class MoonWorldScene {
       const renderPass = new RenderPass(this.scene, this.camera)
       this.bloomPass = new UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.44,
-        0.55,
-        0.76
+        0.35,
+        0.42,
+        0.86
       )
       const outputPass = new OutputPass()
 
@@ -154,6 +168,7 @@ export class MoonWorldScene {
     this.controls.enablePan = false
     this.controls.enableZoom = false
     this.controls.target.set(0, 0, 0)
+    this.canvas.style.touchAction = 'pan-y pinch-zoom'
   }
 
   _initModels() {
@@ -162,35 +177,26 @@ export class MoonWorldScene {
       rose: createCrystalRoseModel()
     }
 
-    this.slots = {}
-    Object.entries(this.models).forEach(([id, model]) => {
+    for (const model of Object.values(this.models)) {
       model.setTheme(THEME)
-      const container = new THREE.Group()
-      container.add(model.group)
-      this.stageRoot.add(container)
-      this.slots[id] = {
-        container,
-        model,
-        targetPos: new THREE.Vector3(0, 0, 0),
-        targetScale: id === 'lunar' ? 1.14 : 0.001,
-        currentScale: id === 'lunar' ? 1.14 : 0.001
-      }
-      container.visible = id === 'lunar'
-      container.scale.setScalar(this.slots[id].currentScale)
-    })
+      this.stageRoot.add(model.group)
+    }
   }
 
   _bindEvents() {
     this._onResize = () => {
+      this.dirty = true
       const w = window.innerWidth
       const h = window.innerHeight
       this.camera.aspect = w / h
+      this.nebula.uniforms.aspect.value = w / h
       this.camera.updateProjectionMatrix()
       this.renderer.setSize(w, h)
       this.composer?.setSize(w, h)
     }
 
     this._onPointerMove = (e) => {
+      this.dirty = true
       this.pointerClient.x = e.clientX
       this.pointerClient.y = e.clientY
       this.pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1
@@ -208,78 +214,88 @@ export class MoonWorldScene {
 
     this._onPointerUp = () => {
       this.isDragging = false
+      this.dirty = true
     }
 
     window.addEventListener('resize', this._onResize)
     window.addEventListener('pointermove', this._onPointerMove, { passive: true })
     window.addEventListener('pointerdown', this._onPointerDown, { passive: true })
     window.addEventListener('pointerup', this._onPointerUp, { passive: true })
+    window.addEventListener('pointercancel', this._onPointerUp, { passive: true })
   }
 
-  setChapterProgress(progress) {
-    this.chapterProgress = THREE.MathUtils.clamp(progress, 0, 1)
+  setChapterProgress(progress, slot, remaining) {
+    this.chapterProgress = progress
+    // 用镜头落定时的视锥把名片预留区域投到花冠所在的平面。
+    const unit = 2 * (10.9 - 4.25) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / innerHeight
+    const narrow = innerWidth <= 960
+    const centerY = narrow ? slot.top - remaining + slot.height / 2 : innerHeight / 2 + 28
+    this.roseTarget.set(
+      (slot.left + slot.width / 2 - innerWidth / 2) * unit,
+      (innerHeight / 2 - centerY) * unit,
+      Math.min(.98, slot.width * unit / 3.8, narrow ? slot.height * unit / 4.55 : 1)
+    )
+    this.dirty = true
   }
 
   _updateStageChoreography(delta) {
-    const smooth = 1 - Math.exp(-delta * 5.2)
-    const isMobile = window.innerWidth < 960
-    const c = this.chapterProgress
-    const heroW = 1 - THREE.MathUtils.smoothstep(c, 0.2, 0.88)
-    const roseW = THREE.MathUtils.smoothstep(c, 0.25, 0.92)
+    const { lerp, smoothstep } = THREE.MathUtils
+    const smooth = this.reduceMotion.matches ? 1 : 1 - Math.exp(-delta * 7.5)
+    this.flight = this.reduceMotion.matches
+      ? Math.round(this.chapterProgress)
+      : lerp(this.flight, this.chapterProgress, smooth)
+    const p = this.flight
+    const mobile = window.innerWidth <= 960
+    const { lunar, rose } = this.models
+    const fracture = smoothstep(p, .06, .75)
+    const emerge = smoothstep(p, .35, .72)
+    const unfold = smoothstep(p, .5, .95)
+    const settle = smoothstep(p, .69, .99)
+    const pass = smoothstep(p, .24, .43) * (1 - smoothstep(p, .59, .8))
 
-    this.slots.lunar.targetPos.set(
-      0,
-      THREE.MathUtils.lerp(3.4, isMobile ? 0.55 : 0.28, heroW),
-      THREE.MathUtils.lerp(-4.2, 0, heroW)
-    )
-    this.slots.lunar.targetScale = Math.max(0.001, heroW * (isMobile ? 0.78 : 1.14))
+    // 镜头从正前方接近月球，连续穿过 z=0，在另一侧花冠前停下。
+    const z = lerp(7.8, -4.25, smoothstep(p, 0, .94))
+    const compact = mobile && innerHeight < 650
+    const moonSize = Math.min(compact ? .68 : 1.04, this.camera.aspect * 1.45)
+    lunar.group.position.y = (mobile && this.camera.aspect < 1 ? .6 : .22) * (1 - smoothstep(p, 0, .24))
+    lunar.group.scale.setScalar(lerp(moonSize, 1, smoothstep(p, .12, .42)))
+    lunar.group.visible = fracture < 1
+    if (lunar.group.visible) lunar.update(this.time, delta, fracture)
+    this.dust.position.copy(lunar.group.position)
+    this.dust.scale.setScalar(lunar.group.scale.x * (1 + fracture * 1.75))
+    this.dust.material.uniforms.opacity.value = .85 * (1 - smoothstep(p, .24, .47))
+    this.dust.material.uniforms.time.value = this.time
+    this.dust.visible = p < .47
+    this.tunnel.visible = pass > 0
+    this.tunnel.rotation.z = p * 1.5 + this.time * .045
+    this.tunnel.material.opacity = pass
 
-    this.slots.rose.targetPos.set(
-      isMobile ? 0 : -2.05,
-      THREE.MathUtils.lerp(-2.6, isMobile ? 0.52 : 0.02, roseW),
-      THREE.MathUtils.lerp(-3.2, 0.15, roseW)
-    )
-    this.slots.rose.targetScale = Math.max(0.001, roseW * (isMobile ? 0.72 : 1.02))
-
-    this.targetCamPos.set(0, isMobile ? 0.4 : 0.28, isMobile ? 7.6 : 6.75)
+    const { x, y, z: roseSize } = this.roseTarget
+    rose.group.visible = emerge > 0
+    rose.group.position.set(x * settle, lerp(-.42, y, settle), -10.9)
+    rose.group.scale.setScalar(emerge * lerp(1.42, roseSize, settle))
+    if (rose.group.visible) rose.update(this.time, delta, unfold)
+    this.nebula.uniforms.time.value = this.time
+    this.nebula.uniforms.center.value.x = .5 + x * settle / (5.51 * this.camera.aspect)
+    this.horizonGrid.mesh.material.uniforms.uColor.value.set('#264780').multiplyScalar(1 - pass)
 
     if (!this.isDragging) {
-      const parallaxX = this.pointerInside ? this.pointerNDC.x * 0.18 : 0
-      const parallaxY = this.pointerInside ? this.pointerNDC.y * 0.12 : 0
-      this.camera.position.x = THREE.MathUtils.lerp(
-        this.camera.position.x,
-        this.targetCamPos.x + parallaxX,
-        smooth
-      )
-      this.camera.position.y = THREE.MathUtils.lerp(
-        this.camera.position.y,
-        this.targetCamPos.y + parallaxY,
-        smooth
-      )
-      this.camera.position.z = THREE.MathUtils.lerp(this.camera.position.z, this.targetCamPos.z, smooth)
+      const shift = this.pointerInside ? .18 : 0
+      this.targetCamPos.set(this.pointerNDC.x * shift, this.pointerNDC.y * shift, z)
+      this.camera.position.lerp(this.targetCamPos, smooth)
+      this.controls.target.z = this.camera.position.z - 7.8
     }
-
-    const lookX = isMobile ? 0 : roseW * -0.35
-    this.controls.target.lerp(new THREE.Vector3(lookX, 0, 0), smooth)
-
-    Object.values(this.slots).forEach((slot) => {
-      slot.container.position.lerp(slot.targetPos, smooth)
-      slot.currentScale = THREE.MathUtils.lerp(slot.currentScale, slot.targetScale, smooth * 1.25)
-      slot.container.visible = slot.currentScale > 0.03
-      slot.container.scale.setScalar(slot.currentScale)
-    })
   }
 
   _updateRaycaster() {
-    if (!this.pointerInside || this.isDragging) {
+    if (!this.pointerInside || this.isDragging || (this.flight > .07 && this.flight < .8)) {
+      this.onInspectHover?.(null)
       this.canvas.style.cursor = this.isDragging ? 'grabbing' : 'grab'
       return
     }
 
     this.raycaster.setFromCamera(this.pointerNDC, this.camera)
-    const activeGroups = Object.values(this.slots)
-      .filter((s) => s.container.visible)
-      .map((s) => s.model.group)
+    const activeGroups = Object.values(this.models).map(model => model.group).filter(group => group.visible)
 
     const hits = this.raycaster.intersectObjects(activeGroups, true)
     const hitWithInfo = hits.find((h) => h.object.userData?.inspectable)
@@ -301,20 +317,13 @@ export class MoonWorldScene {
     if (this.isDisposed) return
     this._rafId = requestAnimationFrame(this._animate)
 
-    const delta = Math.min(this.clock.getDelta(), 0.05)
-    const elapsed = this.clock.elapsedTime
-
-    this.starfield.update(elapsed)
-    this.horizonGrid.update(elapsed)
-
+    if (this.reduceMotion.matches && !this.dirty && !this.isDragging && !this.controls.update()) return
+    this.dirty = false
+    const delta = this.reduceMotion.matches ? 0 : Math.min(this.clock.getDelta(), .065)
+    this.time += delta
+    this.starfield.update(this.time)
+    this.horizonGrid.update(this.time)
     this._updateStageChoreography(delta)
-
-    Object.values(this.slots).forEach((slot) => {
-      if (slot.container.visible) {
-        slot.model.update(elapsed, delta)
-      }
-    })
-
     this.controls.update()
     this._updateRaycaster()
 
@@ -332,7 +341,16 @@ export class MoonWorldScene {
     window.removeEventListener('pointermove', this._onPointerMove)
     window.removeEventListener('pointerdown', this._onPointerDown)
     window.removeEventListener('pointerup', this._onPointerUp)
+    window.removeEventListener('pointercancel', this._onPointerUp)
     this.controls.dispose()
+    this.nebula.dispose()
+    this.dust.geometry.dispose()
+    this.dust.material.dispose()
+    this.tunnel.geometry.dispose()
+    this.tunnel.material.dispose()
+    this.tunnel.dispose()
+    this.composer?.passes.forEach(pass => pass.dispose())
+    this.composer?.dispose()
     this.starfield.dispose()
     this.horizonGrid.dispose()
     this.envMapTarget?.dispose()

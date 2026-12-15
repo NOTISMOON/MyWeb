@@ -34,6 +34,44 @@ function createCurvedPetalGeometry(width, height, cupDepth, curlAngle) {
   return geom
 }
 
+// 在每一片曲面的 UV 空间里生成星系，花瓣转动时旋臂与微光仍附着在它自己的表面。
+function addGalaxies(material) {
+  const time = { value: 0 }
+  material.onBeforeCompile = shader => {
+    shader.uniforms.galaxyTime = time
+    shader.vertexShader = 'varying vec2 galaxyAxis;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', `
+        #include <begin_vertex>
+        galaxyAxis = normalize(modelMatrix[0].xyz).xy;
+      `
+    )
+    shader.fragmentShader = /* glsl */ `
+      varying vec2 galaxyAxis;
+      uniform float galaxyTime;
+      float hashStar(vec2 p) {
+        return fract(sin(dot(p,vec2(41.31,289.13)))*43758.54);
+      }
+    ` + shader.fragmentShader.replace('#include <emissivemap_fragment>', /* glsl */ `
+      #include <emissivemap_fragment>
+      vec2 uv = vMapUv;
+      vec2 q = uv - vec2(.5, .68) - galaxyAxis*.066;
+      q.y *= 1.3;
+      float r = length(q);
+      float a = atan(q.y,q.x) + galaxyAxis.x*2. + galaxyTime*.15;
+      float spiral = .5 + .5*cos(2.*a - 12.*sqrt(r));
+      float cloud = (pow(spiral, 3.) + .15)*exp(-9.*r);
+      vec2 grid = uv*35.;
+      float id = hashStar(floor(grid));
+      float star = smoothstep(.84,1.,id) * exp(-14.*length(fract(grid)-.5));
+      float border = min(min(uv.x,1.-uv.x),1.-uv.y);
+      vec3 hue = mix(vec3(.22,.08,1.),vec3(.04,.78,1.),.5+.5*galaxyAxis.y);
+      totalEmissiveRadiance += hue*(cloud*1.55 + .65*exp(-95.*border));
+      totalEmissiveRadiance += vec3(.63,.9,1.)*(1.55*exp(-62.*r) + star*(2.8+sin(galaxyTime+32.*id)));
+    `)
+  }
+  return time
+}
+
 /**
  * 3D 模型 2：冰蓝晶体玫瑰 (Crystal Rose)
  * 致敬个人头像意象：参数化多层螺旋花瓣、发光花蕊、弧形茎杆与玫瑰叶片
@@ -51,20 +89,21 @@ export function createCrystalRoseModel() {
   // 1. 冰蓝晶体花瓣材质（物理清漆 + 虹彩通透光泽，关闭半透明混合避免多层花瓣交叠深度排序锯齿）
   const petalMat = new THREE.MeshPhysicalMaterial({
     map: petalMap,
-    color: '#bae6fd',
+    color: '#3778cf',
     emissive: '#2563eb',
-    emissiveIntensity: 0.1,
-    roughness: 0.28,
+    emissiveIntensity: 0.033,
+    roughness: 0.38,
     metalness: 0.06,
-    clearcoat: 0.72,
+    clearcoat: 0.42,
     clearcoatRoughness: 0.22,
     iridescence: 0.65,
-    envMapIntensity: 0.65,
+    envMapIntensity: 0.42,
     side: THREE.DoubleSide
   })
+  const galaxyTime = addGalaxies(petalMat)
   const petalRimMat = createFresnelMaterial({
     color: '#e0f2fe',
-    intensity: 0.45,
+    intensity: 0.34,
     power: 2.5,
     side: THREE.DoubleSide
   })
@@ -92,7 +131,7 @@ export function createCrystalRoseModel() {
     disposables.push(geom)
 
     for (let i = 0; i < layer.count; i++) {
-      const theta = globalIndex * goldenAngle + layerIdx * 0.4
+      const theta = (i / layer.count) * Math.PI * 2 + layerIdx * goldenAngle
       globalIndex++
 
       const pivot = new THREE.Group()
@@ -106,7 +145,7 @@ export function createCrystalRoseModel() {
       const petalMesh = new THREE.Mesh(geom, petalMat)
       petalMesh.userData.inspectable = {
         tag: 'CRYSTAL PETALS',
-        title: '冰蓝参数化玫瑰花冠',
+        title: '冰晶玫瑰 · 花瓣里的星系',
         desc: '由 24 片按黄金角螺旋排列的双曲弯曲几何体构成，赋予清漆与虹彩物理材质。'
       }
 
@@ -120,6 +159,8 @@ export function createCrystalRoseModel() {
       petalAnchors.push({
         holder,
         baseTilt: layer.tilt,
+        radius: layer.radius,
+        delay: (3 - layerIdx) * .14 + i * .012,
         phase: globalIndex * 0.55
       })
     }
@@ -229,32 +270,23 @@ export function createCrystalRoseModel() {
   roseRoot.add(leaf1, leaf2)
   disposables.push(leafGeom, leafMat)
 
-  // 6. 围绕花冠旋转的细环与升腾萤火花粉粒子
-  const haloRingGeom = new THREE.TorusGeometry(1.48, 0.014, 16, 100)
+  // 6. 围绕花冠旋转的细环与被花心吸入的发光花粉
+  const haloRingGeom = new THREE.TorusGeometry(1.82, 0.005, 8, 100)
   const haloRingMat = new THREE.MeshStandardMaterial({
     color: '#7dd3fc',
     emissive: '#7dd3fc',
-    emissiveIntensity: 1.4,
+    emissiveIntensity: .75,
     roughness: 0.2
   })
   wireframeMaterials.push(haloRingMat)
   const haloRing = new THREE.Mesh(haloRingGeom, haloRingMat)
-  haloRing.position.y = 1.1
-  haloRing.rotation.set(Math.PI / 2 - 0.28, 0.2, 0)
+  haloRing.position.y = .85
+  haloRing.rotation.set(0.92, 0.16, -.38)
   roseRoot.add(haloRing)
   disposables.push(haloRingGeom, haloRingMat)
 
-  const particleCount = 90
+  const particleCount = 420
   const pPos = new Float32Array(particleCount * 3)
-  const pSpeed = new Float32Array(particleCount)
-  for (let i = 0; i < particleCount; i++) {
-    const a = Math.random() * Math.PI * 2
-    const r = 0.5 + Math.random() * 1.45
-    pPos[i * 3] = Math.cos(a) * r
-    pPos[i * 3 + 1] = -1.2 + Math.random() * 3.1
-    pPos[i * 3 + 2] = Math.sin(a) * r
-    pSpeed[i] = 0.25 + Math.random() * 0.45
-  }
   const particleGeom = new THREE.BufferGeometry()
   particleGeom.setAttribute('position', new THREE.BufferAttribute(pPos, 3))
 
@@ -273,14 +305,14 @@ export function createCrystalRoseModel() {
   const particleMat = new THREE.PointsMaterial({
     color: '#bae6fd',
     map: pollenSprite,
-    size: 0.11,
+    size: 0.055,
     transparent: true,
     opacity: 0.85,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   })
   const pollen = new THREE.Points(particleGeom, particleMat)
-  roseRoot.add(pollen)
+  bloomGroup.add(pollen)
   disposables.push(particleGeom, particleMat, pollenSprite)
 
   return {
@@ -291,7 +323,6 @@ export function createCrystalRoseModel() {
       })
     },
     setTheme(theme) {
-      petalMat.color.set(theme.tint)
       petalMat.emissive.set(theme.secondary)
       heartMat.emissive.set(theme.primary)
       haloRingMat.color.set(theme.primary)
@@ -299,25 +330,30 @@ export function createCrystalRoseModel() {
       particleMat.color.set(theme.tint)
       petalRimMat.uniforms.uColor.value.set(theme.tint)
     },
-    update(elapsed, delta) {
-      roseRoot.rotation.y += delta * 0.22
-      roseRoot.position.y = -0.35 + Math.sin(elapsed * 1.1) * 0.08
-      bloomGroup.rotation.z = Math.sin(elapsed * 0.7) * 0.03
+    update(elapsed, delta, unfold) {
+      galaxyTime.value = elapsed
+      roseRoot.rotation.y = .23 * Math.sin(elapsed * .32)
+      roseRoot.position.y = -.35 + Math.sin(elapsed * 1.1) * .06
+      bloomGroup.rotation.set(.87 + .23 * unfold, elapsed * .13, .04 * Math.sin(elapsed * .7))
 
-      // 花瓣轻微呼吸开合
-      for (let i = 0; i < petalAnchors.length; i++) {
-        const item = petalAnchors[i]
-        item.holder.rotation.x = item.baseTilt + Math.sin(elapsed * 1.3 + item.phase) * 0.032
+      for (const item of petalAnchors) {
+        const open = THREE.MathUtils.smoothstep(unfold, item.delay, item.delay + .53)
+        const breath = Math.sin(elapsed * 1.3 + item.phase) * .035
+        item.holder.rotation.x = THREE.MathUtils.lerp(-.085, item.baseTilt, open) + breath
+        item.holder.position.z = item.radius * (.63 + open * .37)
       }
 
       heartMesh.rotation.y -= delta * 1.2
-      haloRing.rotation.z += delta * 0.35
+      haloRing.rotation.y = .3 + .28 * Math.sin(elapsed * .38)
+      haloRing.scale.setScalar(.48 + unfold * .52)
 
-      // 花粉粒子缓慢上升循环
-      const arr = particleGeom.attributes.position.array
       for (let i = 0; i < particleCount; i++) {
-        arr[i * 3 + 1] += delta * pSpeed[i]
-        if (arr[i * 3 + 1] > 2.2) arr[i * 3 + 1] = -1.4
+        const t = (elapsed * (.075 + (i % 5) * .012) + i * .61803) % 1
+        const angle = i * goldenAngle + 4 * t + t * t * 6
+        const radius = (1 - t) * (2.4 + .6 * Math.sin(i))
+        pPos[i * 3] = Math.cos(angle) * radius
+        pPos[i * 3 + 1] = .62 + (1 - t) * (.5 + .94 * Math.sin(i * 3.9))
+        pPos[i * 3 + 2] = Math.sin(angle) * radius
       }
       particleGeom.attributes.position.needsUpdate = true
     },

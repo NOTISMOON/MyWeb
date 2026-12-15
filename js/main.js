@@ -36,26 +36,32 @@ function initApp() {
     }
   }
 
-  // 章节滚动坐标 (0=Hero, 1=Profile)
-  const heroSec = document.getElementById('hero')
+  document.body.classList.toggle('has-scene', Boolean(sceneManager))
+  const hero = document.getElementById('hero')
   const profileSec = document.getElementById('profile')
+  const slot = document.querySelector('.profile-stage-slot')
+  let end = 1
 
   const syncChapterProgress = () => {
-    if (!heroSec || !profileSec) return
-    const y = window.scrollY + window.innerHeight * 0.35
-    const y0 = heroSec.offsetTop + window.innerHeight * 0.35
-    const y1 = profileSec.offsetTop + profileSec.offsetHeight * 0.35
-
-    let progress = 0
-    if (y > y0) {
-      progress = Math.min(1, (y - y0) / Math.max(1, y1 - y0))
-    }
-    sceneManager?.setChapterProgress(progress)
+    if (!sceneManager) return
+    const progress = Math.min(1, Math.max(0, window.scrollY / end))
+    const rect = slot.getBoundingClientRect()
+    sceneManager.setChapterProgress(progress, rect, Math.max(0, end - window.scrollY))
+    const opacity = Math.min(1, Math.max(0, (.21 - progress) / .15))
+    hero.style.opacity = opacity
+    hero.inert = opacity === 0
   }
 
-  syncChapterProgress()
+  const syncLayout = () => {
+    const root = document.documentElement
+    const inset = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0
+    end = Math.max(1, Math.min(profileSec.offsetTop - inset, root.scrollHeight - window.innerHeight))
+    syncChapterProgress()
+  }
+  syncLayout()
   window.addEventListener('scroll', syncChapterProgress, { passive: true })
-  window.addEventListener('resize', syncChapterProgress, { passive: true })
+  window.addEventListener('resize', syncLayout)
+  new ResizeObserver(syncLayout).observe(document.getElementById('page-content'))
 
   initNavbar()
 }
