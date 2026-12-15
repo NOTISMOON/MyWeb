@@ -1,0 +1,46 @@
+:root {
+  /* 主题色板（默认：月蚀冰蓝） */
+  --bg-deep: #050914;
+  --bg-surface: rgba(11, 18, 34, 0.68);
+  --bg-surface-strong: rgba(10, 16, 30, 0.86);
+  --border-glass: rgba(148, 163, 184, 0.16);
+  --border-glow: rgba(125, 211, 252, 0.34);
+
+  --accent-primary: #7dd3fc;
+  --accent-secondary: #818cf8;
+  --accent-soft: rgba(125, 211, 252, 0.14);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --shadow-glass: 0 24px 60px -18px rgba(2, 6, 23, 0.78);
+  --shadow-glow: 0 0 28px rgba(125, 211, 252, 0.18);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --nav-height: 76px;
+  --container-max: 1200px;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html[data-theme='aurora'] {
+  --accent-primary: #c084fc;
+  --accent-secondary: #38bdf8;
+  --border-glow: rgba(192, 132, 252, 0.36);
+  --accent-soft: rgba(192, 132, 252, 0.15);
+  --shadow-glow: 0 0 28px rgba(192, 132, 252, 0.2);
+}
+
+html[data-theme='solar'] {
+  --accent-primary: #fbbf24;
+  --accent-secondary: #60a5fa;
+  --border-glow: rgba(251, 191, 36, 0.36);
+  --accent-soft: rgba(251, 191, 36, 0.14);
+  --shadow-glow: 0 0 28px rgba(251, 191, 36, 0.18);
+}

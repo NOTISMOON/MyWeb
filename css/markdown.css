@@ -1,0 +1,148 @@
+/* Markdown 正文与代码高亮排版 */
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4 {
+  color: var(--text-primary);
+  margin: 1.65rem 0 0.75rem;
+  line-height: 1.35;
+}
+
+.markdown-body h1:first-child {
+  margin-top: 0;
+}
+
+.markdown-body h2 {
+  font-size: 1.34rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border-glass);
+}
+
+.markdown-body h3 {
+  font-size: 1.12rem;
+  color: var(--accent-primary);
+}
+
+.markdown-body p {
+  margin: 0.9rem 0;
+  color: var(--text-secondary);
+  line-height: 1.82;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0.9rem 0;
+  padding-left: 1.45rem;
+  color: var(--text-secondary);
+}
+
+.markdown-body li {
+  margin: 0.42rem 0;
+}
+
+.markdown-body blockquote {
+  margin: 1.15rem 0;
+  padding: 0.85rem 1.15rem;
+  border-left: 3px solid var(--accent-primary);
+  background: var(--accent-soft);
+  border-radius: 0 10px 10px 0;
+  color: var(--text-primary);
+}
+
+.markdown-body blockquote p {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.markdown-body code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 0.14rem 0.42rem;
+  border-radius: 6px;
+  background: rgba(125, 211, 252, 0.12);
+  color: #bae6fd;
+}
+
+.code-block {
+  margin: 1.15rem 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-glass);
+  background: #040812;
+}
+
+.code-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.9rem;
+  background: rgba(15, 23, 42, 0.85);
+  border-bottom: 1px solid var(--border-glass);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.code-copy-btn {
+  color: var(--accent-primary);
+  font-size: 0.74rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+  background: var(--accent-soft);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+
+.code-block pre code {
+  padding: 0;
+  background: transparent;
+  color: #e2e8f0;
+}
+
+.tok-kw {
+  color: #93c5fd;
+}
+
+.tok-str {
+  color: #a5f3fc;
+}
+
+.tok-num {
+  color: #fcd34d;
+}
+
+.tok-cmt {
+  color: #64748b;
+  font-style: italic;
+}
+
+.markdown-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.88rem;
+}
+
+.markdown-body th,
+.markdown-body td {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border-glass);
+  text-align: left;
+}
+
+.markdown-body th {
+  background: rgba(15, 23, 42, 0.78);
+  color: var(--accent-primary);
+}
+
+.markdown-body a {
+  color: var(--accent-primary);
+  text-decoration: underline;
+}
