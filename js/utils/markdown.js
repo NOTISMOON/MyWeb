@@ -16,7 +16,9 @@ function highlightCode(rawCode) {
 
     const [full, comment, str, kw, num] = match
     if (comment) result += `<span class="tok-cmt">${escapeHtml(comment)}</span>`
-    else if (str) result += `<span class="tok-str">${escapeHtml(str)}</span>`
+    else if (str && /^\s*:/.test(rawCode.slice(CODE_TOKEN_RE.lastIndex))) {
+      result += `<span class="tok-key">${escapeHtml(str)}</span>`
+    } else if (str) result += `<span class="tok-str">${escapeHtml(str)}</span>`
     else if (kw) result += `<span class="tok-kw">${escapeHtml(kw)}</span>`
     else if (num) result += `<span class="tok-num">${escapeHtml(num)}</span>`
     else result += escapeHtml(full)
@@ -102,10 +104,16 @@ export function renderMarkdown(markdown = '') {
       blocks.push(
         `<div class="code-block">
           <div class="code-block__head">
-            <span>${escapeHtml(lang.toUpperCase())}</span>
-            <button type="button" class="code-copy-btn">复制代码</button>
+            <span class="code-language">${escapeHtml(lang.toUpperCase())}</span>
+            <button type="button" class="code-copy-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="12" height="12" rx="2"/>
+                <path d="M15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1"/>
+              </svg>
+              <span>复制代码</span>
+            </button>
           </div>
-          <pre><code>${highlightCode(rawCode)}</code></pre>
+          <pre><span class="line-numbers" aria-hidden="true">${codeLines.map((_, index) => index + 1).join('\n')}</span><code>${highlightCode(rawCode)}</code></pre>
         </div>`
       )
       continue
@@ -154,7 +162,7 @@ export function renderMarkdown(markdown = '') {
         tableLines.push(lines[i])
         i++
       }
-      blocks.push(renderTable(tableLines))
+      blocks.push(`<div class="table-scroll">${renderTable(tableLines)}</div>`)
       continue
     }
 

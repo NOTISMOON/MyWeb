@@ -5,24 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="ISNOTMOON · 技术博文 3D 环轨画廊" />
     <title>技术博文 · ISNOTMOON</title>
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237dd3fc'/%3E%3Cstop offset='100%25' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b1120'/%3E%3Cpath d='M39 14a18 18 0 1 0 11 32 15 15 0 1 1-11-32Z' fill='url(%23g)'/%3E%3Ccircle cx='44' cy='21' r='3' fill='%23bae6fd'/%3E%3C/svg%3E"
-    />
-
+    <link rel="icon" href="./assets/images/orbit.svg" />
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+          "three": "./vendor/three-0.170.0/three.module.min.js",
+          "three/addons/": "./vendor/three-0.170.0/addons/"
         }
       }
     </script>
 
     <link rel="stylesheet" href="./css/variables.css" />
     <link rel="stylesheet" href="./css/base.css" />
-    <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./css/documents.css" />
     <link rel="stylesheet" href="./css/articles.css" />
   </head>
   <body class="gallery-page">
@@ -32,119 +27,65 @@
       <div class="webgl-vignette"></div>
     </div>
 
-    <!-- 3D 悬停提示 -->
-    <div id="scene-tooltip" class="scene-tooltip" hidden>
-      <span class="scene-tooltip__tag" id="tooltip-tag"></span>
-      <strong class="scene-tooltip__title" id="tooltip-title"></strong>
-    </div>
-
-    <!-- 顶部导航 -->
-    <header id="navbar" class="navbar is-scrolled">
-      <div class="container navbar__inner">
-        <a href="./index.html#hero" class="brand" aria-label="返回首页">
-          <span class="brand__emblem">
-            <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
-              <path
-                d="M19.5 6.5a10 10 0 1 0 6 18 8.2 8.2 0 1 1-6-18Z"
-                fill="currentColor"
-              />
-              <circle cx="22.5" cy="10.5" r="1.8" fill="#bae6fd" />
-            </svg>
-          </span>
-          <span class="brand__text">ISNOT<span class="brand__accent">MOON</span></span>
-        </a>
-
-        <nav class="nav-links" aria-label="主导航">
-          <a href="./index.html#hero" class="nav-link">个人主页</a>
-          <a href="./index.html#profile" class="nav-link">简介名片</a>
-          <a href="./articles.html" class="nav-link is-active">技术博文</a>
+    <header class="doc-header">
+      <div class="doc-width">
+        <a class="doc-brand" href="./index.html" aria-label="ISNOTMOON 首页">ISNOT<span>MOON</span></a>
+        <nav aria-label="主导航">
+          <a href="./index.html#hero">个人主页</a>
+          <a href="./index.html#profile">简介名片</a>
+          <a href="./articles.html" aria-current="page">技术博文</a>
         </nav>
-
-        <div class="navbar__actions">
-          <a href="./index.html#hero" class="btn btn--outline btn--sm">返回首页</a>
-
-          <button
-            id="menu-toggle"
-            class="menu-toggle"
-            type="button"
-            aria-label="展开导航菜单"
-            aria-expanded="false"
-          >
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div id="mobile-menu" class="mobile-menu" hidden>
-        <a href="./index.html#hero" class="mobile-menu__link">个人主页</a>
-        <a href="./index.html#profile" class="mobile-menu__link">简介名片</a>
-        <a href="./articles.html" class="mobile-menu__link is-active">技术博文</a>
       </div>
     </header>
 
-    <!-- 悬浮交互 HUD（空白处直接穿透至 3D 环轨画廊） -->
     <main class="gallery-hud">
-      <!-- 顶部筛选条 -->
-      <div class="container gallery-topbar">
-        <div class="category-tabs" id="gallery-categories" role="tablist" aria-label="文章分类筛选"></div>
-
-        <label class="search-line" aria-label="搜索技术博文">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+      <div class="doc-width gallery-topbar">
+        <div id="gallery-categories" role="group" aria-label="文章分类筛选"></div>
+        <label class="search-line">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15.5 15.5 5 5" stroke-linecap="round" />
           </svg>
-          <input id="gallery-search" type="search" placeholder="搜索文章..." autocomplete="off" />
+          <input id="gallery-search" type="search" aria-label="搜索技术博文" placeholder="搜索文章" autocomplete="off" />
         </label>
       </div>
 
-      <!-- 无匹配提示 -->
-      <div class="container gallery-empty" id="gallery-empty" hidden>
+      <div id="gallery-view">
+        <div id="scene-tooltip" hidden></div>
+        <nav id="gallery-links" class="doc-width" aria-label="文章链接" hidden></nav>
+      </div>
+      <div class="gallery-empty" id="gallery-empty" hidden>
         <p>没有匹配的技术文章</p>
-        <button id="gallery-reset" class="btn btn--outline btn--sm" type="button">显示全部</button>
+        <button id="gallery-reset" type="button">显示全部</button>
       </div>
 
-      <!-- 底部焦点文章 Spotlight 与轨道步进控制 -->
-      <section class="container gallery-spotlight" id="gallery-spotlight" aria-live="polite">
-        <div class="gallery-spotlight__meta">
-          <span class="gallery-counter" id="spotlight-counter">01 / 05</span>
-          <span class="tag-pill" id="spotlight-category"></span>
-          <span class="gallery-date" id="spotlight-date"></span>
+      <section id="gallery-spotlight" class="doc-width" aria-label="当前文章">
+        <div class="gallery-info" aria-live="polite" aria-atomic="true">
+          <div class="doc-meta">
+            <span class="doc-number" id="spotlight-counter"></span>
+            <span id="spotlight-category"></span>
+            <time id="spotlight-date"></time>
+          </div>
+          <h1 id="spotlight-title"></h1>
+          <p id="spotlight-summary"></p>
         </div>
-
-        <div class="gallery-spotlight__body">
-          <div class="gallery-spotlight__info">
-            <h1 class="gallery-spotlight__title" id="spotlight-title"></h1>
-            <p class="gallery-spotlight__summary" id="spotlight-summary"></p>
+        <div class="gallery-actions">
+          <div class="gallery-stepper">
+            <button id="orbit-prev" type="button" aria-label="上一篇">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+            </button>
+            <div id="orbital-dots" role="group" aria-label="选择文章"></div>
+            <button id="orbit-next" type="button" aria-label="下一篇">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
           </div>
-
-          <div class="gallery-spotlight__controls">
-            <div class="orbital-stepper">
-              <button id="orbit-prev" class="stepper-btn" type="button" aria-label="上一篇">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M15 18 9 12l6-6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <div class="orbital-dots" id="orbital-dots" role="tablist" aria-label="文章节点导航"></div>
-              <button id="orbit-next" class="stepper-btn" type="button" aria-label="下一篇">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="m9 18 6-6-6-6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-            </div>
-
-            <a id="spotlight-enter" class="btn btn--primary" href="./articles/prompt-structured-output.html">
-              <span>阅读全文</span>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M7 17 17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </a>
-          </div>
+          <a id="spotlight-enter" href="./articles/prompt-structured-output.html">
+            阅读全文
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </a>
         </div>
       </section>
     </main>
-
     <script type="module" src="./js/articlesPage.js"></script>
   </body>
 </html>

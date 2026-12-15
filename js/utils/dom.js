@@ -10,6 +10,22 @@ export function escapeHtml(str = '') {
     .replace(/'/g, '&#39;')
 }
 
+// 保留标题原文，允许阅读器和窄屏画廊在第一个冒号处拆行。
+export function setArticleTitle(heading, title) {
+  const split = title.indexOf('：')
+  if (split < 0) {
+    heading.textContent = title
+    return
+  }
+  const separator = document.createElement('span')
+  separator.className = 'title-separator'
+  separator.textContent = '：'
+  const subtitle = document.createElement('span')
+  subtitle.className = 'title-subtitle'
+  subtitle.textContent = title.slice(split + 1)
+  heading.replaceChildren(title.slice(0, split), separator, subtitle)
+}
+
 /**
  * 轻量全局 Toast 消息提示
  */
